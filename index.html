@@ -54,6 +54,7 @@
         <dl id="results" hidden>
           <div><dt>Height</dt><dd id="height"></dd></div>
           <div><dt>Blood pressure</dt><dd id="pressure"></dd></div>
+          <div><dt>A1c (average blood sugar)</dt><dd id="a1c"></dd></div>
           <div><dt>HDL</dt><dd id="hdl"></dd></div>
           <div><dt>LDL</dt><dd id="ldl"></dd></div>
         </dl>
@@ -62,7 +63,8 @@
   </main>
   <script>
     const missing = "Not recorded";
-    const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+    const a1cCodes = ["4548-4", "17856-6"];
+    const codes = [...a1cCodes, "8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
 
     // Find the field with this HTML id so its label stays visible when we change the text.
     function field(id) {
@@ -155,8 +157,8 @@
       show("pressure", pair, dateOf(panel || high || low));
     }
 
-    // Request all pages for this patient and these six codes only. Keep the newest
-    // effectiveDateTime or issued for each code so the four rows show recent results.
+    // Request all pages for this patient and these codes only. Keep the newest
+    // effectiveDateTime or issued for each code so the five rows show recent results.
     async function loadResults(client) {
       const id = client.patient.id;
       const tokens = [];
@@ -170,14 +172,17 @@
         if (ref && !("/" + ref).endsWith("/Patient/" + id)) continue;
         for (const code of codes) {
           if (!matches(item, code)) continue;
-          const previous = Date.parse(dateOf(latest[code]));
-          if (Number.isNaN(previous) || Date.parse(dateOf(item)) > previous) latest[code] = item;
+          // Group standard and HPLC A1c measurements so only the newest appears.
+          const key = a1cCodes.includes(code) ? "a1c" : code;
+          const previous = Date.parse(dateOf(latest[key]));
+          if (Number.isNaN(previous) || Date.parse(dateOf(item)) > previous) latest[key] = item;
         }
       }
       field("status").textContent = Object.keys(latest).length
         ? "" : "This sandbox patient has no matching observations.";
       show("height", quantity(latest["8302-2"]), dateOf(latest["8302-2"]));
       showPressure(latest);
+      show("a1c", quantity(latest.a1c), dateOf(latest.a1c));
       show("hdl", quantity(latest["2085-9"]), dateOf(latest["2085-9"]));
       show("ldl", quantity(latest["13457-7"]), dateOf(latest["13457-7"]));
       field("results").hidden = false;
