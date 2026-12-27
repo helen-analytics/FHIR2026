@@ -1,12 +1,16 @@
 # School Allergy Share
 
+**[Launch School Allergy Share — eight-student demo](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students)**
+
+The current app is deployed from `main`. Use the launch link above to start a fresh eight-student session. Older branches and saved SMART sandbox login URLs can retain the earlier three-student configuration.
+
 My app helps parents and guardians share a student's recorded allergies with their school by preparing a selected, readable allergy summary.
 
 Educational prototype using synthetic SMART Health IT R4 sandbox records.
 
 ## Launch instructions
 
-1. Open `https://helen-analytics.github.io/FHIR2026/launch.html` after deploying this version to GitHub Pages.
+1. Open [the eight-student launch page](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students).
 2. The app starts **patient standalone** SMART launch against the SMART Health IT R4 sandbox. Follow its patient login/selection prompts and choose one of the eight synthetic students in the restricted demo picker.
 3. Approve access to the selected Patient and AllergyIntolerance resources when prompted. Return to this repository's `index.html`.
 4. A successful launch shows the selected patient's name, birth date and recorded allergy/intolerance entries. Every entry has clinical and verification status, recorded reactions, reaction severity, criticality and recorded date when provided.
