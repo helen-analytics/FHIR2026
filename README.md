@@ -18,7 +18,7 @@ Educational prototype using synthetic SMART Health IT R4 sandbox records.
 6. Click **Download summary** to create a self-contained HTML file. Open the downloaded file in a browser as the recipient to verify its contents. Alternatively, **Print / save PDF** opens the browser print dialog for the preview only.
 7. Click **Sign out** to clear the app session on this origin and return to the home screen. This does not revoke a token or end the sandbox identity provider's session.
 
-The deployed `launch.html` is the starting URL. No separate EHR launcher is required for this standalone configuration. Do not submit the URL as working until the version is deployed and you have tested the entire launch.
+The deployed `launch.html` is the starting URL. No separate EHR launcher is required for this standalone configuration. The live browser launch, sandbox approval, return to the app and patient-specific record retrieval were tested on December 27, 2026.
 
 ### Public configuration
 
@@ -33,9 +33,9 @@ The deployed `launch.html` is the starting URL. No separate EHR launcher is requ
 
 The SMART sandbox accepts the public demo client configuration. In a registered environment, register this exact redirect URI and use the client ID issued by that environment. If hosting under a different domain or repository path, update these instructions and its redirect registration accordingly.
 
-### Deploy this branch
+### Hosting
 
-Merge the `school-allergy-share` pull request into `main` after review. If GitHub Pages is already serving `main` from `/ (root)`, wait for its deployment to finish. Otherwise choose **Settings → Pages → Deploy from a branch → main → / (root)**. The repository includes `.nojekyll`.
+The current application is deployed from `main` through GitHub Pages. The repository includes `.nojekyll`. For a fresh deployment, choose **Settings → Pages → Deploy from a branch → main → / (root)**.
 
 ## Requirement 1 — Working app and clear purpose
 
@@ -87,7 +87,7 @@ The parent/guardian selects records once and exports a readable school summary. 
 
 ## Validation and recording
 
-JavaScript syntax was checked locally. Logic tests using DOM stubs and synthetic fixtures passed for selected summaries, escaped source text, missing fields, preview invalidation and empty responses. Browser interface/export tests could not run because the installed Chromium launcher has no browser binary and the browser download was blocked. A real deployed SMART authorization/token exchange must also be tested before submission. Local mocked tests alone do not demonstrate that requirement.
+JavaScript syntax was checked locally. Logic tests using DOM stubs and synthetic fixtures passed for selected summaries, escaped source text, missing fields, preview invalidation and empty responses. Subsequent live browser testing completed the SMART sandbox login and approval flow and returned to the deployed app with Alexis Toy's Patient and eight allergy records. The expanded picker displayed all eight students. A second live launch with Theo Abshire verified the unknown-allergy-status message for an empty response. These observations supplement the local logic tests. Opening a downloaded recipient summary and checking print layout still require final manual verification. The recording, uploaded video access, duration, readability and absence of exposed secrets must be checked separately.
 
 Record 6–8 minutes with OBS Studio and stay below 10 minutes total. Show purpose, actual launch, FHIR requests, SMART configuration/code, missing-data behavior and recipient summary. Watch the uploaded YouTube video and check reviewer access.
 
