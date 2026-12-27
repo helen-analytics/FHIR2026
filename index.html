@@ -1,221 +1,119 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My health record</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <style>
-    body { margin: 0; background: #f3f7f9; color: #163049; font: 1.0625rem/1.55 system-ui, sans-serif; }
-    main { max-width: 46rem; margin: auto; padding: clamp(1rem, 5vw, 3rem) 1rem; }
-    header, nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    nav { justify-content: start; }
-    a { color: #006561; padding: .7rem 0; text-underline-offset: .2em; }
-    a:focus-visible { outline: 3px solid #1264ad; outline-offset: 3px; }
-    h1 { font-size: clamp(1.45rem, 5vw, 2rem); line-height: 1.2; }
-    h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
-    section { background: white; border: 1px solid #d4e1e6; border-radius: 1rem; margin-top: 1rem; padding: clamp(1rem, 4vw, 2rem); }
-    #identity { border-top: .35rem solid #087974; }
-    dl, dd, p { margin: 0; }
-    dd { font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-    #details { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: 1rem; }
-    #details dt, small { color: #465e70; font-size: .9375rem; font-weight: 400; }
-    #results div { border-top: 1px solid #dce5eb; display: grid; grid-template-columns: 42% 1fr; gap: .5rem; padding: 1rem 0; }
-    #results div:last-child { padding-bottom: 0; }
-    #results dd { text-align: right; }
-    small { display: block; }
-    #status:not(:empty) { margin-bottom: .75rem; }
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Allergy Share</title>
+<script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18382f;background:#f4f7f3;line-height:1.55}*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:auto;padding:32px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:20px}h1{font-size:clamp(26px,5vw,38px);letter-spacing:-1px;margin:0}h2{font-size:21px;margin:0 0 12px}p{margin:10px 0}a{color:#12654c}section{background:white;border:1px solid #d4dfd5;border-radius:16px;padding:24px;margin:22px 0}.eyebrow{font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:2px;color:#496d5d}.notice{background:#e5eee3;padding:14px 18px;border-radius:10px}button,.button{display:inline-block;background:#166449;color:white;border:0;border-radius:8px;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}button:disabled{opacity:.5;cursor:default}button.secondary{background:#e6eee9;color:#18382f}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b16c00;outline-offset:3px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:0}dt{font-size:14px;color:#496556}dd{margin:0;font-weight:650;overflow-wrap:anywhere}.allergy{border-top:1px solid #dce4de;padding:18px 0}.allergy label{display:flex;gap:12px;align-items:center;font-size:19px;font-weight:700}.allergy input{width:20px;height:20px}.allergy dl{margin:14px 0 0 32px;font-size:15px}.muted{color:#53695e;font-size:14px}[hidden]{display:none!important}#preview{border:2px solid #166449}#preview h3{margin-bottom:4px}.summary-item{border-top:1px solid #ddd;padding:12px 0}.summary-item p{margin:3px 0}@media print{body{background:white}main>*:not(#preview){display:none!important}#preview{border:0;margin:0;padding:0}main{padding:0}.actions{display:none}#preview{display:block!important}}
+</style>
 </head>
-<body>
-  <main>
-    <header>
-      <h1>My health record</h1>
-      <a href="./" id="sign-out" hidden>Sign out</a>
-    </header>
-    <p id="message" role="status">Loading your record…</p>
-    <nav id="signed-out" hidden>
-      <a href="./launch.html">Sign in</a>
-      <a href="./health.html">Health check</a>
-    </nav>
-    <div id="record" hidden>
-      <section id="identity">
-        <h2>Personal details</h2>
-        <dl id="details">
-          <div><dt>Name</dt><dd id="name"></dd></div>
-          <div><dt>Gender</dt><dd id="gender"></dd></div>
-          <div><dt>Birth date</dt><dd id="birth"></dd></div>
-          <div><dt>Age</dt><dd id="age"></dd></div>
-        </dl>
-      </section>
-      <section>
-        <h2>Recent results</h2>
-        <p id="status" role="status">Loading results…</p>
-        <dl id="results" hidden>
-          <div><dt>Height</dt><dd id="height"></dd></div>
-          <div><dt>Blood pressure</dt><dd id="pressure"></dd></div>
-          <div><dt>HDL</dt><dd id="hdl"></dd></div>
-          <div><dt>LDL</dt><dd id="ldl"></dd></div>
-        </dl>
-      </section>
-    </div>
-  </main>
-  <script>
-    const missing = "Not recorded";
-    const codes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
-
-    // Find the field with this HTML id so its label stays visible when we change the text.
-    function field(id) {
-      return document.getElementById(id);
+<body><main>
+<header><div><div class="eyebrow">Student health · Synthetic data demo</div><h1>School Allergy Share</h1></div><button id="signout" class="secondary" hidden>Sign out</button></header>
+<p>Review recorded allergies and prepare a summary for your school nurse.</p>
+<p class="notice">Educational prototype using synthetic records. A school allergy summary supports communication and requires review with the student's healthcare team.</p>
+<section id="welcome"><h2>Open a student record</h2><p id="message" role="status">Connecting to the SMART sandbox…</p><a class="button" href="./launch.html" id="signin" hidden>Connect to sandbox</a></section>
+<div id="record" hidden>
+<section><h2>Student information</h2><dl><div><dt>Name</dt><dd id="name"></dd></div><div><dt>Birth date</dt><dd id="birth"></dd></div><div><dt>Data source</dt><dd>SMART Health IT R4 sandbox</dd></div></dl></section>
+<section><h2>Recorded allergies and intolerances</h2><p id="status" role="status">Loading allergy records…</p><div id="allergies"></div><p class="muted">Records include their clinical and verification status. Reaction severity and future reaction risk (criticality) are shown separately when recorded.</p></section>
+<section id="sharing" hidden><h2>Prepare the school summary</h2><p>Select the records you want to include. Review the preview before downloading or printing it.</p><div class="actions"><button id="selectall" class="secondary">Select all records</button><button id="prepare" disabled>Preview school summary</button></div><p id="selection" role="status">No records selected.</p><p class="muted">The downloaded file contains the student's name, birth date and selected allergy details. You choose how to deliver it to the school. Treat the downloaded file as sensitive information.</p></section>
+</div>
+<section id="preview" hidden><div id="summary"></div><div class="actions"><button id="download">Download summary</button><button id="print" class="secondary">Print / save PDF</button></div></section>
+</main><script>
+const $ = id => document.getElementById(id);
+const missing = 'Not recorded';
+let patient, allergies = [], summaryMarkup = '';
+function concept(value) {
+  return value?.text || value?.coding?.find(c => c.display)?.display || value?.coding?.find(c => c.code)?.code || missing;
+}
+function nameOf(person) {
+  const names = person.name || [];
+  const name = names.find(n => n.use === 'official') || names[0];
+  return name?.text || [...(name?.given || []), name?.family].filter(Boolean).join(' ') || missing;
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function details(item) {
+  const reactions = item.reaction || [];
+  return [
+    ['Clinical status', concept(item.clinicalStatus)],
+    ['Verification status', concept(item.verificationStatus)],
+    ['Recorded reactions', reactions.flatMap(r => (r.manifestation || []).map(concept)).join(', ') || missing],
+    ['Reaction severity', reactions.map(r => r.severity).filter(Boolean).join(', ') || missing],
+    ['Future reaction risk (criticality)', item.criticality || missing],
+    ['Recorded date', item.recordedDate || missing]
+  ];
+}
+function selectedItems() {
+  return [...document.querySelectorAll('.allergy input:checked')].map(input => allergies[Number(input.value)]);
+}
+function updateSelection() {
+  const count = selectedItems().length;
+  $('selection').textContent = count + (count === 1 ? ' record selected.' : ' records selected.');
+  $('prepare').disabled = !count;
+  $('preview').hidden = true;
+  summaryMarkup = '';
+}
+function renderAllergies() {
+  for (const [index, item] of allergies.entries()) {
+    const row = document.createElement('div');
+    row.className = 'allergy';
+    row.innerHTML = '<label><input type="checkbox" value="' + index + '">' + escapeHtml(concept(item.code)) + '</label><dl>' + details(item).map(([label,value]) => '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>').join('') + '</dl>';
+    row.querySelector('input').addEventListener('change', updateSelection);
+    $('allergies').append(row);
+  }
+  $('status').textContent = allergies.length ? allergies.length + ' allergy/intolerance records returned. Review their status before sharing.' : 'No allergy records were returned. Allergy status is unknown from this response.';
+  $('sharing').hidden = !allergies.length;
+}
+function prepareSummary() {
+  const selected = selectedItems();
+  if (!selected.length) return;
+  summaryMarkup = '<h2>School allergy summary</h2><p><strong>SYNTHETIC DATA · EDUCATIONAL DEMONSTRATION</strong></p><p><strong>Student:</strong> ' + escapeHtml(nameOf(patient)) + '<br><strong>Birth date:</strong> ' + escapeHtml(patient.birthDate || missing) + '</p><p>Prepared ' + escapeHtml(new Date().toISOString()) + ' from the SMART Health IT R4 sandbox. Includes ' + selected.length + ' selected records.</p>' + selected.map(item => '<div class="summary-item"><h3>' + escapeHtml(concept(item.code)) + '</h3>' + details(item).map(([label,value]) => '<p><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</p>').join('') + '</div>').join('') + '<p><strong>Review required.</strong> This selected summary may omit other records. Missing fields mean information was unavailable. Review with the parent/guardian and healthcare team. Emergency instructions and medication orders require a clinician-provided plan.</p>';
+  $('summary').innerHTML = summaryMarkup;
+  $('preview').hidden = false;
+}
+function downloadSummary() {
+  if (!summaryMarkup) return;
+  const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>School allergy summary — synthetic demo</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:20px;color:#18382f}.summary-item{border-top:1px solid #ccc}p{overflow-wrap:anywhere}</style><body>' + summaryMarkup + '</body></html>';
+  const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+  const link = document.createElement('a');
+  link.href = url; link.download = 'school-allergy-summary.html'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function start() {
+  try {
+    // ready() validates the return state and completes the authorization-code/token exchange.
+    const client = await FHIR.oauth2.ready();
+    if (!client.patient.id) throw new Error('Patient context unavailable');
+    $('signout').hidden = false;
+    patient = await client.patient.read();
+    $('name').textContent = nameOf(patient);
+    $('birth').textContent = patient.birthDate || missing;
+    $('welcome').hidden = true;
+    $('record').hidden = false;
+    try {
+      // patient.request scopes the search to the authorized patient and follows Bundle pages.
+      const records = await client.patient.request('AllergyIntolerance', {flat:true, pageLimit:0});
+      allergies = records.filter(item => item.resourceType === 'AllergyIntolerance');
+      renderAllergies();
+    } catch {
+      $('status').textContent = 'Allergy records could not be loaded. Check the granted allergy permission or reconnect and try again.';
     }
-
-    // Clear the current browser session and return to the sign-in links.
-    function signOut(event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
-    }
-
-    // Read Patient.name, preferring an official name even if only a family name is present.
-    function patientName(names) {
-      if (!Array.isArray(names)) return missing;
-      let fallback = "";
-      for (const name of names) {
-        if (!name) continue;
-        const given = Array.isArray(name.given) ? name.given.join(" ") : "";
-        const label = name.text?.trim() || (given + " " + (name.family || "")).trim();
-        if (label && name.use === "official") return label;
-        if (!fallback) fallback = label;
-      }
-      return fallback || missing;
-    }
-
-    // Use a complete birthDate to show years since the patient's last birthday.
-    function age(birthDate) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return missing;
-      const [year, month, day] = birthDate.split("-").map(Number);
-      const today = new Date();
-      let years = today.getFullYear() - year;
-      const current = today.getMonth() + 1;
-      if (current < month || (current === month && today.getDate() < day)) years--;
-      return years < 0 ? missing : years + (years === 1 ? " year" : " years");
-    }
-
-    // Read the observation time, using the publication time when the measurement has no date.
-    function dateOf(item) {
-      return item?.effectiveDateTime || item?.issued || "";
-    }
-
-    // Check every code.coding entry so a local code cannot hide the requested LOINC result.
-    function matches(item, code) {
-      for (const coding of item.code?.coding || []) {
-        if (coding.code === code && (!coding.system || coding.system === "http://loinc.org")) return true;
-      }
-      return false;
-    }
-
-    // Read valueQuantity and keep zero values, comparison signs and units visible.
-    function quantity(item) {
-      const q = item?.valueQuantity;
-      if (q?.value == null) return null;
-      return { number: (q.comparator || "") + q.value, unit: q.unit || q.code || "" };
-    }
-
-    // Show one measurement with its unit and the calendar date recorded by the server.
-    function show(id, value, date) {
-      const cell = field(id);
-      cell.textContent = value ? (value.number + " " + value.unit).trim() : missing;
-      if (date) {
-        const stamp = document.createElement("small");
-        stamp.textContent = date.split("T")[0];
-        cell.appendChild(stamp);
-      }
-    }
-
-    // Read the preferred panel's components or separate readings from the same time.
-    // Avoid presenting unrelated measurements as a single blood pressure.
-    function showPressure(latest) {
-      const panel = latest["85354-9"];
-      let high = latest["8480-6"];
-      let low = latest["8462-4"];
-      if (panel) {
-        high = low = null;
-        for (const part of panel.component || []) {
-          if (matches(part, "8480-6")) high = part;
-          if (matches(part, "8462-4")) low = part;
-        }
-      } else if (dateOf(high) !== dateOf(low) &&
-                 Date.parse(dateOf(high)) !== Date.parse(dateOf(low))) {
-        return show("pressure", null, "");
-      }
-      const a = quantity(high);
-      const b = quantity(low);
-      const pair = a && b && (!a.unit || !b.unit || a.unit === b.unit)
-        ? { number: a.number + "/" + b.number, unit: a.unit || b.unit } : null;
-      show("pressure", pair, dateOf(panel || high || low));
-    }
-
-    // Request all pages for this patient and these six codes only. Keep the newest
-    // effectiveDateTime or issued for each code so the four rows show recent results.
-    async function loadResults(client) {
-      const id = client.patient.id;
-      const tokens = [];
-      for (const code of codes) tokens.push("http://loinc.org|" + code);
-      const query = new URLSearchParams({ patient: id, code: tokens.join(",") });
-      const items = await client.request("Observation?" + query, { flat: true, pageLimit: 0 });
-      const latest = {};
-      for (const item of items) {
-        if (item.resourceType !== "Observation") continue;
-        const ref = item.subject?.reference;
-        if (ref && !("/" + ref).endsWith("/Patient/" + id)) continue;
-        for (const code of codes) {
-          if (!matches(item, code)) continue;
-          const previous = Date.parse(dateOf(latest[code]));
-          if (Number.isNaN(previous) || Date.parse(dateOf(item)) > previous) latest[code] = item;
-        }
-      }
-      field("status").textContent = Object.keys(latest).length
-        ? "" : "This sandbox patient has no matching observations.";
-      show("height", quantity(latest["8302-2"]), dateOf(latest["8302-2"]));
-      showPressure(latest);
-      show("hdl", quantity(latest["2085-9"]), dateOf(latest["2085-9"]));
-      show("ldl", quantity(latest["13457-7"]), dateOf(latest["13457-7"]));
-      field("results").hidden = false;
-    }
-
-    // Resume SMART sign-in and read the selected Patient first. Name, gender,
-    // birth date and age stay on screen even if the results request fails.
-    async function start() {
-      let client;
-      try {
-        client = await FHIR.oauth2.ready();
-        field("sign-out").hidden = false;
-        if (!client.patient.id) throw new Error("Missing patient");
-        const patient = await client.patient.read();
-        field("name").textContent = patientName(patient.name);
-        field("gender").textContent = patient.gender || missing;
-        field("birth").textContent = patient.birthDate || missing;
-        field("age").textContent = age(patient.birthDate);
-        field("message").textContent = "";
-        field("record").hidden = false;
-      } catch {
-        const params = new URLSearchParams(location.search);
-        field("message").textContent = client || params.has("code") || params.has("state") ||
-          params.has("error") || !window.FHIR
-          ? "We couldn’t open your record. Please sign in again."
-          : "Sign in to view your sandbox health record.";
-        field("signed-out").hidden = false;
-        return;
-      }
-      try {
-        await loadResults(client);
-      } catch {
-        field("status").textContent = "We couldn’t load your results. Sign out and sign in again, or try later.";
-      }
-    }
-
-    field("sign-out").addEventListener("click", signOut);
-    start();
-  </script>
-</body>
-</html>
+  } catch {
+    $('message').textContent = 'Connect to the SMART sandbox and select a synthetic patient record.';
+    $('signin').hidden = false;
+  }
+}
+$('selectall').addEventListener('click', () => {
+  const inputs = [...document.querySelectorAll('.allergy input')];
+  const allSelected = inputs.every(input => input.checked);
+  inputs.forEach(input => { input.checked = !allSelected; });
+  updateSelection();
+});
+$('prepare').addEventListener('click', prepareSummary);
+$('download').addEventListener('click', downloadSummary);
+$('print').addEventListener('click', () => window.print());
+$('signout').addEventListener('click', () => { sessionStorage.clear(); location.replace('./'); });
+start();
+</script></body></html>
