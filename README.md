@@ -7,7 +7,7 @@ Educational prototype using synthetic SMART Health IT R4 sandbox records.
 ## Launch instructions
 
 1. Open `https://helen-analytics.github.io/FHIR2026/launch.html` after deploying this version to GitHub Pages.
-2. The app starts **patient standalone** SMART launch against the SMART Health IT R4 sandbox. Follow its patient login/selection prompts and choose one of the three synthetic students in the restricted demo picker.
+2. The app starts **patient standalone** SMART launch against the SMART Health IT R4 sandbox. Follow its patient login/selection prompts and choose one of the eight synthetic students in the restricted demo picker.
 3. Approve access to the selected Patient and AllergyIntolerance resources when prompted. Return to this repository's `index.html`.
 4. A successful launch shows the selected patient's name, birth date and recorded allergy/intolerance entries. Every entry has clinical and verification status, recorded reactions, reaction severity, criticality and recorded date when provided.
 5. Select one or more records and click **Preview school summary**. Review the student details and selected entries.
@@ -75,7 +75,7 @@ Use synthetic sandbox patients only. The app and exported summary visibly identi
 
 The browser SDK uses session storage for its SMART state. This prototype does not log tokens, put them in downloaded summaries, or send records to a sharing service. Keep browser storage, token responses, passwords and network authorization headers out of the recording and repository. Sign out when finished. Downloaded summaries contain readable information, so delivery and file handling remain the user's responsibility.
 
-Implementation limitations include sandbox availability, permissions, available records, unverified source completeness and manual summary delivery. The app does not determine treatment, create medication orders, provide an emergency action plan, verify guardianship, verify school recipients, or implement production identity/consent controls. A recorded allergy summary needs review with the student's healthcare team. The public sandbox may change or remove records. The three curated students fit the intended age range as of December 2026. Their ages change over time.
+Implementation limitations include sandbox availability, permissions, available records, unverified source completeness and manual summary delivery. The app does not determine treatment, create medication orders, provide an emergency action plan, verify guardianship, verify school recipients, or implement production identity/consent controls. A recorded allergy summary needs review with the student's healthcare team. The public sandbox may change or remove records. The eight curated students fit the intended age range as of December 2026. Their ages change over time.
 
 ## Requirement 6 — Patient-facing sharing feature
 
@@ -97,12 +97,19 @@ AI assisted with adapting the existing SMART starter, implementing the allergy s
 
 ## School-age demo patients
 
-The standalone simulation now restricts the patient picker to these three distinct existing Synthea records. IDs are deduplicated in the configuration. The app still completes SMART authorization and uses the returned patient context for FHIR requests. The general sandbox directory is unchanged.
+The standalone simulation now restricts the patient picker to these eight distinct existing Synthea records. IDs are deduplicated in the configuration. The app still completes SMART authorization and uses the returned patient context for FHIR requests. The general sandbox directory is unchanged.
 
 | Student | Birth date | Age on December 27, 2026 | Existing allergy records verified |
 | --- | --- | --- | --- |
 | Alexis Toy | 2018-06-22 | 8 | 8 |
 | Daisey Johns | 2015-04-04 | 11 | 8 |
 | Ardith Welch | 2014-11-09 | 12 | 8 |
+| Theo Abshire | 2016-10-28 | 10 | 0 returned |
+| Pearly Schuster | 2016-11-17 | 10 | 1 |
+| Hernán Heredia | 2014-11-23 | 12 | 1 |
+| Moises Rohan | 2019-03-16 | 7 | 5 |
+| Emanuel Carroll | 2014-09-08 | 12 | 9 |
 
 Patient and linked AllergyIntolerance resources were read from the live R4 sandbox. Their Synthea tags were checked. No names, dates or allergy findings were changed. Record counts may change on the public sandbox. If a previous selection persists, sign out of the app and open `launch.html` again to start the updated simulation.
+
+The expanded cohort intentionally includes varied source record counts. Theo Abshire's search returned zero AllergyIntolerance resources when checked. Demonstrate the app's unknown-status message for this case. Zero returned records does not establish no known allergies. The five additional students' ages, Synthea tags and linked allergy counts were verified directly on December 27, 2026.

@@ -9,7 +9,7 @@
 <body>
   <main>
     <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Choose Alexis Toy, Daisey Johns, or Ardith Welch from the synthetic student demo, then the sandbox sends you back here.</p>
+    <p>You are leaving this page for the SMART sandbox. Choose one of the eight school-age students from the synthetic student demo, then the sandbox sends you back here.</p>
     <p id="error"></p>
   </main>
   <script>
@@ -17,12 +17,17 @@
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
     // This app uses this fixed standalone sandbox configuration.
-    // Restrict the sandbox picker to three distinct synthetic school-age students.
+    // Restrict the sandbox picker to eight distinct synthetic school-age students.
     // These are existing Synthea Patient IDs, not replacements for SMART patient context.
     var schoolDemoPatients = [
       "983561b3-02dd-4227-88a7-835827bd9566", // Alexis Toy, born 2018-06-22
       "6daf3d7c-1620-4d79-9396-990469306470", // Daisey Johns, born 2015-04-04
-      "0c2a34a4-d948-4917-98b8-f44a77e459d8"  // Ardith Welch, born 2014-11-09
+      "0c2a34a4-d948-4917-98b8-f44a77e459d8", // Ardith Welch, born 2014-11-09
+      "476d3544-6370-479f-9ac9-c43434aae12f", // Theo Abshire, born 2016-10-28
+      "a85b31e5-8f0c-480d-9e81-67408608dd7a", // Pearly Schuster, born 2016-11-17
+      "7777f4bb-9c19-42fe-b09a-cd791ea99ac2", // Hernan Heredia, born 2014-11-23
+      "7a1d7980-05d3-48ab-a3eb-48ac40a5db6d", // Moises Rohan, born 2019-03-16
+      "20a30240-90e2-431b-8ce5-e47aa814d017" // Emanuel Carroll, born 2014-09-08
     ].join(",");
     var launchOptions = [
       3, schoolDemoPatients, "", "AUTO",
