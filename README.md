@@ -1,31 +1,96 @@
-# SMART Patient App
+# School Allergy Share
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+My app helps parents and guardians share a student's recorded allergies with their school by preparing a selected, readable allergy summary.
 
-## Files
+Educational prototype using synthetic SMART Health IT R4 sandbox records.
 
-| File | Purpose |
+## Launch instructions
+
+1. Open `https://helen-analytics.github.io/FHIR2026/launch.html` after deploying this version to GitHub Pages.
+2. The app starts **patient standalone** SMART launch against the SMART Health IT R4 sandbox. Follow its patient login/selection prompts and choose a synthetic patient with allergy records. The sandbox can contain adult records as well as children. Select an appropriate synthetic student when available.
+3. Approve access to the selected Patient and AllergyIntolerance resources when prompted. Return to this repository's `index.html`.
+4. A successful launch shows the selected patient's name, birth date and recorded allergy/intolerance entries. Every entry has clinical and verification status, recorded reactions, reaction severity, criticality and recorded date when provided.
+5. Select one or more records and click **Preview school summary**. Review the student details and selected entries.
+6. Click **Download summary** to create a self-contained HTML file. Open the downloaded file in a browser as the recipient to verify its contents. Alternatively, **Print / save PDF** opens the browser print dialog for the preview only.
+7. Click **Sign out** to clear the app session on this origin and return to the home screen. This does not revoke a token or end the sandbox identity provider's session.
+
+The deployed `launch.html` is the starting URL. No separate EHR launcher is required for this standalone configuration. Do not submit the URL as working until the version is deployed and you have tested the entire launch.
+
+### Public configuration
+
+| Setting | Value |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| SDK | `fhirclient@3.0.1`, loaded from jsDelivr |
+| Launch type | Patient standalone |
+| Client ID | `my_web_app`, inherited public sandbox client |
+| Scope | `launch/patient patient/Patient.read patient/AllergyIntolerance.read` |
+| Redirect URI | `https://helen-analytics.github.io/FHIR2026/index.html` |
+| FHIR server (`iss`) | Generated SMART Health IT R4 simulation URL in `launch.html`, ending in `/fhir` |
 
-## Publish and verify
+The SMART sandbox accepts the public demo client configuration. In a registered environment, register this exact redirect URI and use the client ID issued by that environment. If hosting under a different domain or repository path, update these instructions and its redirect registration accordingly.
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+### Deploy this branch
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+Merge the `school-allergy-share` pull request into `main` after review. If GitHub Pages is already serving `main` from `/ (root)`, wait for its deployment to finish. Otherwise choose **Settings → Pages → Deploy from a branch → main → / (root)**. The repository includes `.nojekyll`.
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+## Requirement 1 — Working app and clear purpose
 
-## Patient sign-in
+The intended user is a parent or guardian preparing allergy information for a school nurse. The main feature is selecting specific recorded allergies, reviewing a summary, and downloading or printing it for the recipient. This replaces the starter's recent-results screen with an allergy review and sharing workflow.
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+## Requirement 2 — FHIR data retrieval and use
+
+The app retrieves the selected `Patient` through `client.patient.read()` and retrieves `AllergyIntolerance` records through `client.patient.request('AllergyIntolerance', {flat:true, pageLimit:0})`. The SDK adds the selected patient search parameter and follows Bundle pagination. An AllergyIntolerance's `patient.reference` relates it to the Patient resource. Patient context comes from the SMART token response, rather than a manually typed patient ID.
+
+`index.html` contains the requests in `start()`. `details()` maps the allergen code/text, clinical status, verification status, reactions, severity, criticality and recorded date to the screen and summary. The app keeps source status information visible, including inactive or refuted records if returned, so a user can review them before choosing what to include.
+
+## Requirement 3 — SMART workflow and settings
+
+`launch.html` creates the sandbox `iss` using its simulation options. Its fixed issuer configures a patient standalone launch. This implementation does not accept a different issuer from a launcher URL.
+
+`FHIR.oauth2.authorize()` starts authorization. The SDK discovers the sandbox's SMART endpoints through its well-known configuration (or metadata where applicable), stores authorization state, and redirects to the authorization endpoint. It uses the public client ID `my_web_app`, requested scopes and redirect URI. The client ID identifies the application. An access token represents granted access. A browser app has no confidential client secret.
+
+The requested scopes are:
+
+- `launch/patient` asks for the selected patient context.
+- `patient/Patient.read` requests read/search access to Patient data within patient context.
+- `patient/AllergyIntolerance.read` requests read/search access to allergy records within patient context.
+
+The server can grant fewer scopes than requested. A denied allergy request produces a visible loading error and no sharing controls.
+
+The sandbox returns the browser to `index.html` with an authorization code and state. `FHIR.oauth2.ready()` validates/resumes that stored state and completes the authorization-code exchange for an access token when required. The SDK handles PKCE according to its supported server configuration. The authorized client uses the resulting token when requesting FHIR data. The screen never renders token values.
+
+The redirect URI identifies where the authorization response returns and must match the registered URI. Relative `index.html` in the code resolves to the full URL beside `launch.html`. These SDK calls perform the protocol steps, which must be explained while showing the actual code in the recording.
+
+## Requirement 4 — Accurate and understandable information
+
+The app displays recorded values without assigning new clinical judgments. Missing fields say **Not recorded**. No returned records produces **No allergy records were returned. Allergy status is unknown from this response.** A failed request produces a loading error. These states remain distinct.
+
+Reaction severity and criticality are presented separately. Missing birth dates remain unavailable. Source terminology display/text is preferred, with a code fallback when a label is absent. Record text is escaped before being used in HTML, including in downloaded files.
+
+Changing a selection invalidates the previous preview so a stale summary cannot be exported. Summaries contain only selected entries, plus the patient's name, birth date, source, preparation time and limitations. The print stylesheet limits printing to the preview.
+
+## Requirement 5 — Responsible development
+
+Use synthetic sandbox patients only. The app and exported summary visibly identify the synthetic educational demonstration. Do not upload real student records to this repository or sandbox.
+
+The browser SDK uses session storage for its SMART state. This prototype does not log tokens, put them in downloaded summaries, or send records to a sharing service. Keep browser storage, token responses, passwords and network authorization headers out of the recording and repository. Sign out when finished. Downloaded summaries contain readable information, so delivery and file handling remain the user's responsibility.
+
+Implementation limitations include sandbox availability, permissions, available records, unverified source completeness and manual summary delivery. The app does not determine treatment, create medication orders, provide an emergency action plan, verify guardianship, verify school recipients, or implement production identity/consent controls. A recorded allergy summary needs review with the student's healthcare team. The sandbox may contain unsuitable ages or no allergies for a selected patient.
+
+## Requirement 6 — Patient-facing sharing feature
+
+The parent/guardian selects records once and exports a readable school summary. The recipient can open the HTML file without an app login or retyping the information. Demonstrate both the preview and the downloaded recipient file in the same recording. This implements local file/print sharing. IPS documents, SMART Health Links, QR sharing, recipient authentication and revocation remain possible future improvements.
+
+## Validation and recording
+
+JavaScript syntax was checked locally. Logic tests using DOM stubs and synthetic fixtures passed for selected summaries, escaped source text, missing fields, preview invalidation and empty responses. Browser interface/export tests could not run because the installed Chromium launcher has no browser binary and the browser download was blocked. A real deployed SMART authorization/token exchange must also be tested before submission. Local mocked tests alone do not demonstrate that requirement.
+
+Record 6–8 minutes with OBS Studio and stay below 10 minutes total. Show purpose, actual launch, FHIR requests, SMART configuration/code, missing-data behavior and recipient summary. Watch the uploaded YouTube video and check reviewer access.
+
+## References and AI assistance
+
+- SMART JavaScript SDK API: https://docs.smarthealthit.org/client-js/api.html
+- FHIR R4 AllergyIntolerance: https://hl7.org/fhir/R4/allergyintolerance.html
+- SMART launch sandbox: https://launch.smarthealthit.org/
+
+AI assisted with adapting the existing SMART starter, implementing the allergy selection/export interface, and drafting documentation. The author must review the code, test the actual sandbox launch and explain the implementation in their own words.
