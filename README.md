@@ -1,6 +1,7 @@
 # School Allergy Share
 
-**[Launch School Allergy Share — eight-student demo](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students)**
+**[Launch School Allergy Share — eight-student demo](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students)**  
+**[Source repository](https://github.com/helen-analytics/FHIR2026)**
 
 The current app is deployed from `main`. Use the launch link above to start a fresh eight-student session. Older branches and saved SMART sandbox login URLs can retain the earlier three-student configuration.
 
@@ -11,10 +12,10 @@ Educational prototype using synthetic SMART Health IT R4 sandbox records.
 ## Launch instructions
 
 1. Open [the eight-student launch page](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students).
-2. The app starts **patient standalone** SMART launch against the SMART Health IT R4 sandbox. Follow its patient login/selection prompts and choose one of the eight synthetic students in the restricted demo picker.
-3. Approve access to the selected Patient and AllergyIntolerance resources when prompted. Return to this repository's `index.html`.
+2. The app starts **patient standalone** SMART launch against the **SMART Health IT R4 sandbox**. In the **Patient** menu, select **Pearly Schuster**, then click **Login**. The sandbox uses a simulated login; no personal account or real password is needed. The demo password field was disabled in the tested workflow.
+3. Click **Approve** to allow access to the selected Patient and AllergyIntolerance resources. The sandbox returns you automatically to the app’s `index.html`.
 4. A successful launch shows the selected patient's name, birth date and recorded allergy/intolerance entries. Every entry has clinical and verification status, recorded reactions, reaction severity, criticality and recorded date when provided.
-5. Select one or more records and click **Preview school summary**. Review the student details and selected entries.
+5. For a first action, select Pearly’s **Allergy to wheat** checkbox and click **Preview school summary**. Confirm that the preview shows **Pearly Schuster**, birth date **2016-11-17**, and the one selected wheat allergy. These were the sandbox values checked on December 27, 2026.
 6. Click **Download summary** to create a self-contained HTML file. Open the downloaded file in a browser as the recipient to verify its contents. Alternatively, **Print / save PDF** opens the browser print dialog for the preview only.
 7. Click **Sign out** to clear the app session on this origin and return to the home screen. This does not revoke a token or end the sandbox identity provider's session.
 
@@ -47,6 +48,17 @@ The app retrieves the selected `Patient` through `client.patient.read()` and ret
 
 `index.html` contains the requests in `start()`. `details()` maps the allergen code/text, clinical status, verification status, reactions, severity, criticality and recorded date to the screen and summary. The app keeps source status information visible, including inactive or refuted records if returned, so a user can review them before choosing what to include.
 
+### Example FHIR requests
+
+These requests are relative to the authorized FHIR server base URL (`iss`). `{patientId}` is supplied by SMART patient context.
+
+| Resource | Example request | Response use |
+| --- | --- | --- |
+| Patient | `GET Patient/{patientId}` | Display name and birth date. |
+| AllergyIntolerance | `GET AllergyIntolerance?patient={patientId}` | Display returned allergy entries and prepare the selected summary. |
+
+For Pearly, `{patientId}` is `a85b31e5-8f0c-480d-9e81-67408608dd7a`. The SDK makes these authorized requests through the methods described above.
+
 ## Requirement 3 — SMART workflow and settings
 
 `launch.html` creates the sandbox `iss` using its simulation options. Its fixed issuer configures a patient standalone launch. This implementation does not accept a different issuer from a launcher URL.
@@ -61,7 +73,7 @@ The requested scopes are:
 
 The server can grant fewer scopes than requested. A denied allergy request produces a visible loading error and no sharing controls.
 
-The sandbox returns the browser to `index.html` with an authorization code and state. `FHIR.oauth2.ready()` validates/resumes that stored state and completes the authorization-code exchange for an access token when required. The SDK handles PKCE according to its supported server configuration. The authorized client uses the resulting token when requesting FHIR data. The screen never renders token values.
+The sandbox returns the browser to `index.html` with an authorization code and state. `FHIR.oauth2.ready()` validates/resumes that stored state and completes the authorization-code exchange for an access token when required. The library’s default PKCE setting uses PKCE when the server supports it. The tested sandbox launch sent an S256 code challenge. The SDK retains a verifier and sends it with the authorization-code exchange so the token endpoint can check that the exchange belongs to the app that initiated authorization. The authorized client uses the resulting token when requesting FHIR data. The screen never renders token values.
 
 The redirect URI identifies where the authorization response returns and must match the registered URI. Relative `index.html` in the code resolves to the full URL beside `launch.html`. These SDK calls perform the protocol steps, which must be explained while showing the actual code in the recording.
 
@@ -75,6 +87,8 @@ Changing a selection invalidates the previous preview so a stale summary cannot 
 
 ## Requirement 5 — Responsible development
 
+The app requests read/search access to Patient and AllergyIntolerance resources. Its FHIR workflow retrieves records without creating, updating or deleting them.
+
 Use synthetic sandbox patients only. The app and exported summary visibly identify the synthetic educational demonstration. Do not upload real student records to this repository or sandbox.
 
 The browser SDK uses session storage for its SMART state. This prototype does not log tokens, put them in downloaded summaries, or send records to a sharing service. Keep browser storage, token responses, passwords and network authorization headers out of the recording and repository. Sign out when finished. Downloaded summaries contain readable information, so delivery and file handling remain the user's responsibility.
@@ -87,7 +101,7 @@ The parent/guardian selects records once and exports a readable school summary. 
 
 ## Validation and recording
 
-JavaScript syntax was checked locally. Logic tests using DOM stubs and synthetic fixtures passed for selected summaries, escaped source text, missing fields, preview invalidation and empty responses. Subsequent live browser testing completed the SMART sandbox login and approval flow and returned to the deployed app with Alexis Toy's Patient and eight allergy records. The expanded picker displayed all eight students. A second live launch with Theo Abshire verified the unknown-allergy-status message for an empty response. These observations supplement the local logic tests. Opening a downloaded recipient summary and checking print layout still require final manual verification. The recording, uploaded video access, duration, readability and absence of exposed secrets must be checked separately.
+JavaScript syntax was checked locally. Logic tests using DOM stubs and synthetic fixtures passed for selected summaries, escaped source text, missing fields, preview invalidation and empty responses. Subsequent live browser testing completed the SMART sandbox login and approval flow and returned to the deployed app with Alexis Toy's Patient and eight allergy records. The expanded picker displayed all eight students. A second live launch with Theo Abshire verified the unknown-allergy-status message for an empty response. These observations supplement the local logic tests. The downloaded Pearly summary supplied by the author was inspected and contained her name, birth date and one selected wheat allergy, with the synthetic-data label and missing-field wording. Visual display and print layout remain manual checks. The recording, uploaded video access, duration, readability and absence of exposed secrets must be checked separately.
 
 Record 6–8 minutes with OBS Studio and stay below 10 minutes total. Show purpose, actual launch, FHIR requests, SMART configuration/code, missing-data behavior and recipient summary. Watch the uploaded YouTube video and check reviewer access.
 
