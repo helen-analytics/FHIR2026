@@ -1,7 +1,8 @@
 # School Allergy Share
 
 **[Launch School Allergy Share — eight-student demo](https://helen-analytics.github.io/FHIR2026/launch.html?v=eight-students)**  
-**[Source repository](https://github.com/helen-analytics/FHIR2026)**
+**[Source repository](https://github.com/helen-analytics/FHIR2026)**  
+**[Watch the application demonstration on YouTube](https://youtu.be/R6GEMCQ5Jiw)**
 
 The current app is deployed from `main`. Use the launch link above to start a fresh eight-student session. Older branches and saved SMART sandbox login URLs can retain the earlier three-student configuration.
 
